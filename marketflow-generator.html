@@ -1,0 +1,2260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MarketFlow Pro — White-Label Extension Generator</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+<style>
+  :root {
+    --bg: #0a0c10;
+    --panel: #13151a;
+    --border: #252830;
+    --text: #e8e8e8;
+    --muted: #7a7f8a;
+    --accent: #f6931b;
+    --accent-soft: rgba(246,147,27,0.12);
+    --accent-glow: rgba(246,147,27,0.25);
+    --success: #4ade80;
+    --danger: #f87171;
+    --info: #60a5fa;
+    --radius: 14px;
+    --radius-sm: 10px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+    min-height: 100vh;
+  }
+  .container {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 32px 24px;
+  }
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    margin-bottom: 32px;
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--border);
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .logo {
+    width: 48px; height: 48px;
+    background: linear-gradient(135deg, #ffd59c, var(--accent));
+    border-radius: 14px;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 900; font-size: 20px; color: #1f1300;
+    box-shadow: 0 4px 16px var(--accent-glow);
+  }
+  h1 { font-size: 26px; font-weight: 800; letter-spacing: -0.02em; }
+  .subtitle { color: var(--muted); font-size: 14px; margin-top: 2px; }
+  .badge-row { display: flex; gap: 8px; }
+  .badge {
+    display: inline-flex; align-items: center;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .badge-green { background: rgba(74,222,128,0.12); color: var(--success); border: 1px solid rgba(74,222,128,0.25); }
+  .badge-amber { background: var(--accent-soft); color: var(--accent); border: 1px solid var(--accent); }
+  .badge-blue { background: rgba(96,165,250,0.12); color: var(--info); border: 1px solid rgba(96,165,250,0.25); }
+
+  .grid {
+    display: grid;
+    grid-template-columns: 300px 1fr;
+    gap: 24px;
+  }
+  @media (max-width: 900px) {
+    .grid { grid-template-columns: 1fr; }
+  }
+
+  .sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .nav-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .nav-card:hover { border-color: var(--accent); background: var(--accent-soft); }
+  .nav-card.active {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    box-shadow: 0 0 0 3px var(--accent-glow);
+  }
+  .nav-icon {
+    width: 36px; height: 36px;
+    background: rgba(255,255,255,0.06);
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+  .nav-title { font-weight: 600; font-size: 14px; }
+  .nav-desc { font-size: 12px; color: var(--muted); }
+  .nav-badge {
+    margin-left: auto;
+    font-size: 10px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: rgba(255,255,255,0.06);
+    color: var(--muted);
+  }
+
+  .panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+  }
+  .panel-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 20px;
+  }
+  .panel-title { font-size: 18px; font-weight: 700; }
+  .panel-sub { color: var(--muted); font-size: 13px; margin-top: 4px; }
+
+  .tier-selector {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+  @media (max-width: 600px) { .tier-selector { grid-template-columns: 1fr; } }
+  .tier-card {
+    background: rgba(255,255,255,0.02);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 16px;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.15s;
+  }
+  .tier-card:hover { border-color: var(--accent); }
+  .tier-card.selected {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    box-shadow: 0 0 0 2px var(--accent-glow);
+  }
+  .tier-name { font-weight: 700; font-size: 14px; margin-bottom: 4px; }
+  .tier-price { font-size: 24px; font-weight: 800; color: var(--accent); }
+  .tier-price span { font-size: 13px; color: var(--muted); font-weight: 500; }
+  .tier-desc { font-size: 12px; color: var(--muted); margin-top: 8px; }
+  .tier-features { list-style: none; margin-top: 10px; font-size: 12px; color: var(--muted); }
+  .tier-features li { margin: 4px 0; }
+  .tier-features li::before { content: "✓ "; color: var(--success); font-weight: 700; }
+
+  .form-group { margin-bottom: 18px; }
+  label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 6px;
+    color: var(--text);
+  }
+  .hint { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  input[type="text"], input[type="number"], input[type="tel"], input[type="email"], input[type="password"],
+  select, textarea {
+    width: 100%;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+    color: var(--text);
+    font-size: 14px;
+    font-family: inherit;
+    transition: border-color 0.15s;
+  }
+  input:focus, select:focus, textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+  textarea { min-height: 80px; resize: vertical; }
+  select option { background: var(--panel); color: var(--text); }
+
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 600px) { .row { grid-template-columns: 1fr; } }
+
+  .checkbox-row {
+    display: flex; align-items: center; gap: 10px;
+    margin-bottom: 10px;
+  }
+  input[type="checkbox"] {
+    width: 18px; height: 18px;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+
+  .mapping-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 40px;
+    gap: 8px;
+    align-items: center;
+  }
+  .mapping-header {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    padding: 4px 0;
+  }
+  .mapping-row { display: contents; }
+  .mapping-row input { font-size: 13px; padding: 8px 10px; }
+  .btn-icon {
+    width: 32px; height: 32px;
+    background: rgba(248,113,113,0.12);
+    border: 1px solid rgba(248,113,113,0.3);
+    color: var(--danger);
+    border-radius: 8px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px;
+    transition: all 0.15s;
+  }
+  .btn-icon:hover { background: rgba(248,113,113,0.25); }
+  .btn-add {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--accent-soft);
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    padding: 8px 14px;
+    border-radius: var(--radius-sm);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-top: 10px;
+    transition: all 0.15s;
+  }
+  .btn-add:hover { background: var(--accent); color: #1f1300; }
+
+  .template-tabs {
+    display: flex; gap: 6px;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+  }
+  .tab-btn {
+    padding: 6px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--muted);
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .tab-btn:hover { border-color: var(--accent); color: var(--text); }
+  .tab-btn.active {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .preview-box {
+    background: rgba(0,0,0,0.3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 16px;
+    font-family: 'SF Mono', Monaco, monospace;
+    font-size: 13px;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    max-height: 320px;
+    overflow-y: auto;
+    color: #c4c4c4;
+  }
+
+  .actions {
+    display: flex; gap: 12px;
+    margin-top: 24px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  .btn {
+    padding: 12px 20px;
+    border-radius: var(--radius-sm);
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s;
+    border: none;
+    display: inline-flex; align-items: center; gap: 8px;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, #ffd59c, var(--accent));
+    color: #1f1300;
+  }
+  .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 8px 20px var(--accent-glow); }
+  .btn-secondary {
+    background: rgba(255,255,255,0.06);
+    border: 1px solid var(--border);
+    color: var(--text);
+  }
+  .btn-secondary:hover { border-color: var(--accent); }
+  .btn-success {
+    background: linear-gradient(135deg, #86efac, var(--success));
+    color: #052e16;
+  }
+  .btn-success:hover { transform: translateY(-1px); box-shadow: 0 8px 20px rgba(74,222,128,0.25); }
+
+  .toast {
+    position: fixed;
+    bottom: 24px; right: 24px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px 18px;
+    box-shadow: 0 16px 40px rgba(0,0,0,0.4);
+    z-index: 9999;
+    transform: translateY(100px);
+    opacity: 0;
+    transition: all 0.3s ease;
+    max-width: 400px;
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+  .toast-title { font-weight: 700; font-size: 14px; margin-bottom: 4px; }
+  .toast-text { font-size: 13px; color: var(--muted); }
+
+  .section { display: none; }
+  .section.active { display: block; }
+
+  .json-output {
+    background: rgba(0,0,0,0.3);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 16px;
+    font-family: 'SF Mono', Monaco, monospace;
+    font-size: 12px;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    max-height: 400px;
+    overflow-y: auto;
+    color: #a0a0a0;
+  }
+
+  .source-config { margin-top: 12px; padding: 14px; background: rgba(255,255,255,0.02); border-radius: var(--radius-sm); border: 1px dashed var(--border); }
+
+  .license-box {
+    background: linear-gradient(135deg, rgba(246,147,27,0.08), rgba(246,147,27,0.02));
+    border: 1px solid var(--accent);
+    border-radius: var(--radius-sm);
+    padding: 16px;
+    margin-bottom: 20px;
+  }
+  .license-box h3 { font-size: 14px; margin-bottom: 8px; color: var(--accent); }
+  .license-box p { font-size: 12px; color: var(--muted); }
+
+  .stats-bar {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 24px;
+  }
+  @media (max-width: 600px) { .stats-bar { grid-template-columns: repeat(2, 1fr); } }
+  .stat-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 14px;
+    text-align: center;
+  }
+  .stat-value { font-size: 22px; font-weight: 800; color: var(--accent); }
+  .stat-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; margin-top: 4px; }
+
+  .feature-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    margin-top: 12px;
+  }
+  .feature-item {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .feature-item::before {
+    content: "";
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+  .feature-item.disabled { opacity: 0.4; }
+  .feature-item.disabled::before { background: var(--border); }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <header>
+    <div class="brand">
+      <div class="logo">MF</div>
+      <div>
+        <h1>MarketFlow Pro</h1>
+        <div class="subtitle">White-Label Facebook Marketplace Auto-Poster Generator</div>
+      </div>
+    </div>
+    <div class="badge-row">
+      <span class="badge badge-green">v2.0</span>
+      <span class="badge badge-amber">Business Ready</span>
+    </div>
+  </header>
+
+  <div class="grid">
+    <!-- Sidebar Navigation -->
+    <div class="sidebar">
+      <div class="nav-card active" data-section="client" onclick="switchSection('client')">
+        <div class="nav-icon">🏢</div>
+        <div>
+          <div class="nav-title">Client Profile</div>
+          <div class="nav-desc">Dealer info & branding</div>
+        </div>
+      </div>
+      <div class="nav-card" data-section="license" onclick="switchSection('license')">
+        <div class="nav-icon">🔐</div>
+        <div>
+          <div class="nav-title">License Tier</div>
+          <div class="nav-desc">Pricing & features</div>
+        </div>
+        <span class="nav-badge" id="tierBadge">Starter</span>
+      </div>
+      <div class="nav-card" data-section="source" onclick="switchSection('source')">
+        <div class="nav-icon">📡</div>
+        <div>
+          <div class="nav-title">Data Source</div>
+          <div class="nav-desc">Where inventory comes from</div>
+        </div>
+      </div>
+      <div class="nav-card" data-section="mapping" onclick="switchSection('mapping')">
+        <div class="nav-icon">🔗</div>
+        <div>
+          <div class="nav-title">Field Mapping</div>
+          <div class="nav-desc">Map fields to Facebook form</div>
+        </div>
+      </div>
+      <div class="nav-card" data-section="description" onclick="switchSection('description')">
+        <div class="nav-icon">📝</div>
+        <div>
+          <div class="nav-title">Description</div>
+          <div class="nav-desc">Template & preview</div>
+        </div>
+      </div>
+      <div class="nav-card" data-section="behavior" onclick="switchSection('behavior')">
+        <div class="nav-icon">⚙️</div>
+        <div>
+          <div class="nav-title">Automation</div>
+          <div class="nav-desc">Behavior settings</div>
+        </div>
+      </div>
+      <div class="nav-card" data-section="export" onclick="switchSection('export')">
+        <div class="nav-icon">📦</div>
+        <div>
+          <div class="nav-title">Build & Export</div>
+          <div class="nav-desc">Generate extension package</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Main Content Area -->
+    <div>
+      <!-- CLIENT PROFILE -->
+      <div id="section-client" class="section active">
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <div class="panel-title">Client Profile</div>
+              <div class="panel-sub">Who is this extension for?</div>
+            </div>
+            <span class="badge badge-amber">Required</span>
+          </div>
+
+          <div class="row">
+            <div class="form-group">
+              <label>Client ID</label>
+              <input type="text" id="clientId" placeholder="dealership_abc" value="demo_dealership">
+              <div class="hint">Unique identifier, no spaces. Used for config storage.</div>
+            </div>
+            <div class="form-group">
+              <label>Display Name</label>
+              <input type="text" id="clientName" placeholder="ABC Motors" value="Demo Auto Sales">
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="form-group">
+              <label>Client Email</label>
+              <input type="email" id="clientEmail" placeholder="sales@dealership.com" value="">
+              <div class="hint">For license tracking and support.</div>
+            </div>
+            <div class="form-group">
+              <label>License Key</label>
+              <input type="text" id="licenseKey" placeholder="MF-XXXX-XXXX-XXXX" value="" readonly>
+              <div class="hint">Auto-generated based on tier selection.</div>
+            </div>
+          </div>
+
+          <div class="panel-header" style="margin-top:24px">
+            <div>
+              <div class="panel-title">Dealer Contact Info</div>
+              <div class="panel-sub">Used in generated descriptions</div>
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="form-group">
+              <label>Contact Person</label>
+              <input type="text" id="dealerName" placeholder="John Smith" value="Steven">
+            </div>
+            <div class="form-group">
+              <label>Phone Number</label>
+              <input type="tel" id="dealerPhone" placeholder="604-377-2330" value="6043772330">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Address</label>
+            <input type="text" id="dealerAddress" placeholder="3891 No.3 Rd, Richmond, BC V6X 2B8" value="3891 No.3 Rd, Richmond, BC V6X 2B8（DL#40299）">
+          </div>
+
+          <div class="row">
+            <div class="form-group">
+              <label>Languages</label>
+              <input type="text" id="dealerLanguages" placeholder="English & Cantonese" value="English & Cantonese">
+            </div>
+            <div class="form-group">
+              <label>Pre-Approval CTA</label>
+              <input type="text" id="preApprovalLine" placeholder="Contact us today to get pre-approved!" value="📲 Contact us today to get pre-approved!">
+            </div>
+          </div>
+
+          <div class="panel-header" style="margin-top:24px">
+            <div>
+              <div class="panel-title">White-Label Branding</div>
+              <div class="panel-sub">Visual identity for the extension</div>
+            </div>
+          </div>
+
+          <div class="row">
+            <div class="form-group">
+              <label>Primary Color</label>
+              <input type="text" id="primaryColor" value="#f6931b" placeholder="#f6931b">
+              <div class="hint">Hex color for UI accents.</div>
+            </div>
+            <div class="form-group">
+              <label>Panel Title</label>
+              <input type="text" id="panelTitle" value="MarketFlow Auto Poster" placeholder="Extension panel title">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Extension Logo URL (optional)</label>
+            <input type="text" id="logoUrl" placeholder="https://yourdomain.com/logo.png" value="">
+            <div class="hint">Leave empty to use default. Must be 128x128 PNG.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- LICENSE TIER -->
+      <div id="section-license" class="section">
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <div class="panel-title">License Tier</div>
+              <div class="panel-sub">Select the package to generate</div>
+            </div>
+          </div>
+
+          <div class="tier-selector">
+            <div class="tier-card selected" onclick="selectTier('starter')" id="tier-starter">
+              <div class="tier-name">Starter</div>
+              <div class="tier-price">$99<span>/mo</span></div>
+              <div class="tier-desc">Single dealership, one source</div>
+              <ul class="tier-features">
+                <li>1 data source (UC Auto or CSV)</li>
+                <li>Basic templates</li>
+                <li>Standard support</li>
+                <li>Up to 50 listings/day</li>
+              </ul>
+            </div>
+            <div class="tier-card" onclick="selectTier('professional')" id="tier-professional">
+              <div class="tier-name">Professional</div>
+              <div class="tier-price">$249<span>/mo</span></div>
+              <div class="tier-desc">Multi-source, advanced features</div>
+              <ul class="tier-features">
+                <li>3 data sources</li>
+                <li>All templates + custom</li>
+                <li>Priority support</li>
+                <li>Unlimited listings</li>
+                <li>Image download manager</li>
+              </ul>
+            </div>
+            <div class="tier-card" onclick="selectTier('enterprise')" id="tier-enterprise">
+              <div class="tier-name">Enterprise</div>
+              <div class="tier-price">$499<span>/mo</span></div>
+              <div class="tier-desc">White-label, API access</div>
+              <ul class="tier-features">
+                <li>Unlimited sources</li>
+                <li>Custom API integration</li>
+                <li>Dedicated account manager</li>
+                <li>White-label branding</li>
+                <li>Analytics dashboard</li>
+              </ul>
+            </div>
+          </div>
+
+          <div class="license-box">
+            <h3>🔐 License Configuration</h3>
+            <p>The generated extension will include a license check. When the client installs it, the extension validates against the selected tier. If the license expires, posting functionality is disabled but the extension remains installed.</p>
+          </div>
+
+          <div class="row">
+            <div class="form-group">
+              <label>License Expiry</label>
+              <input type="text" id="licenseExpiry" value="30" placeholder="Days">
+              <div class="hint">Days until license expires (30 default).</div>
+            </div>
+            <div class="form-group">
+              <label>Max Daily Listings</label>
+              <input type="number" id="maxDailyListings" value="50" placeholder="50">
+            </div>
+          </div>
+
+          <div class="checkbox-row">
+            <input type="checkbox" id="enableAnalytics" checked>
+            <label for="enableAnalytics" style="margin:0">Enable usage analytics (anonymous)</label>
+          </div>
+          <div class="checkbox-row">
+            <input type="checkbox" id="enableRemoteDisable" checked>
+            <label for="enableRemoteDisable" style="margin:0">Allow remote disable on non-payment</label>
+          </div>
+        </div>
+      </div>
+
+      <!-- DATA SOURCE -->
+      <div id="section-source" class="section">
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <div class="panel-title">Data Source</div>
+              <div class="panel-sub">Where does the vehicle inventory come from?</div>
+            </div>
+            <span class="badge badge-amber">Required</span>
+          </div>
+
+          <div class="form-group">
+            <label>Source Type</label>
+            <select id="sourceType" onchange="onSourceChange()">
+              <option value="ucauto">UC Auto (ucauto.ca)</option>
+              <option value="csv">CSV / Excel Upload</option>
+              <option value="api">Custom API (advanced)</option>
+              <option value="kijiji">Kijiji Auto (Canada)</option>
+              <option value="autotrader">AutoTrader.ca</option>
+            </select>
+          </div>
+
+          <div id="ucauto-config" class="source-config">
+            <div class="row">
+              <div class="form-group">
+                <label>Image CDN Prefix</label>
+                <input type="text" id="ucautoPrefix" value="https://image123.azureedge.net" placeholder="https://...">
+              </div>
+              <div class="form-group">
+                <label>Default City</label>
+                <input type="text" id="ucautoCity" value="Richmond" placeholder="City name">
+              </div>
+            </div>
+          </div>
+
+          <div id="csv-config" class="source-config" style="display:none">
+            <div class="form-group">
+              <label>Default Location</label>
+              <input type="text" id="csvLocation" value="Vancouver, BC" placeholder="e.g. Toronto, ON">
+              <div class="hint">Used when CSV doesn't have a location column.</div>
+            </div>
+            <div class="form-group">
+              <label>CSV Column Mapping (JSON)</label>
+              <textarea id="csvColumnMap" spellcheck="false">{
+  "year": "Year",
+  "make": "Make",
+  "model": "Model",
+  "trim": "Trim",
+  "mileage": "Mileage",
+  "price": "Price",
+  "bodyStyle": "Body Style",
+  "exteriorColor": "Color",
+  "interiorColor": "Interior Color",
+  "fuelType": "Fuel Type",
+  "transmission": "Transmission",
+  "stockNo": "Stock #",
+  "vin": "VIN",
+  "titleStatus": "Title Status",
+  "imageUrls": "Photo URLs",
+  "description": "Description"
+}</textarea>
+              <div class="hint">Map your CSV column names to standard fields. The "Photo URLs" column can contain comma-separated URLs.</div>
+            </div>
+          </div>
+
+          <div id="api-config" class="source-config" style="display:none">
+            <div class="form-group">
+              <label>API Endpoint</label>
+              <input type="text" id="apiEndpoint" placeholder="https://api.dealer.com/inventory">
+            </div>
+            <div class="form-group">
+              <label>API Key / Auth Header</label>
+              <input type="text" id="apiAuth" placeholder="Bearer token or API key">
+            </div>
+            <div class="form-group">
+              <label>Request Headers (JSON)</label>
+              <textarea id="apiHeaders" spellcheck="false">{
+  "Content-Type": "application/json",
+  "Accept": "application/json"
+}</textarea>
+            </div>
+          </div>
+
+          <div id="kijiji-config" class="source-config" style="display:none">
+            <div class="form-group">
+              <label>Kijiji Profile URL</label>
+              <input type="text" id="kijijiUrl" placeholder="https://www.kijiji.ca/b-cars-trucks/...">
+              <div class="hint">The URL of the dealer's Kijiji listings page.</div>
+            </div>
+          </div>
+
+          <div id="autotrader-config" class="source-config" style="display:none">
+            <div class="form-group">
+              <label>AutoTrader Dealer ID</label>
+              <input type="text" id="autotraderId" placeholder="e.g. 123456">
+              <div class="hint">Found in the dealer's AutoTrader URL.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- FIELD MAPPING -->
+      <div id="section-mapping" class="section">
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <div class="panel-title">Field Mapping</div>
+              <div class="panel-sub">Connect your data fields to Facebook Marketplace form fields</div>
+            </div>
+            <span class="badge badge-green">Auto-filled</span>
+          </div>
+
+          <div class="mapping-grid" id="mappingGrid">
+            <div class="mapping-header">Facebook Field</div>
+            <div class="mapping-header">Your Data Field</div>
+            <div class="mapping-header"></div>
+          </div>
+
+          <button class="btn-add" onclick="addMappingRow()">+ Add Custom Mapping</button>
+
+          <div class="panel-header" style="margin-top:24px">
+            <div>
+              <div class="panel-title">Transform Functions</div>
+              <div class="panel-sub">Optional data transformations before filling</div>
+            </div>
+          </div>
+
+          <div class="checkbox-row">
+            <input type="checkbox" id="transformAppendStock" checked>
+            <label for="transformAppendStock" style="margin:0">Append stock number to Model field</label>
+          </div>
+          <div class="checkbox-row">
+            <input type="checkbox" id="transformMapVehicleType" checked>
+            <label for="transformMapVehicleType" style="margin:0">Auto-detect Vehicle Type (Car/Truck vs Motorcycle)</label>
+          </div>
+          <div class="checkbox-row">
+            <input type="checkbox" id="transformMapBodyStyle" checked>
+            <label for="transformMapBodyStyle" style="margin:0">Normalize Body Style (SUV, Sedan, etc.)</label>
+          </div>
+          <div class="checkbox-row">
+            <input type="checkbox" id="transformMapColor" checked>
+            <label for="transformMapColor" style="margin:0">Normalize Color names</label>
+          </div>
+          <div class="checkbox-row">
+            <input type="checkbox" id="transformMapFuel" checked>
+            <label for="transformMapFuel" style="margin:0">Normalize Fuel Type (Gasoline, Diesel, etc.)</label>
+          </div>
+          <div class="checkbox-row">
+            <input type="checkbox" id="transformMapTransmission" checked>
+            <label for="transformMapTransmission" style="margin:0">Normalize Transmission (Automatic vs Manual)</label>
+          </div>
+        </div>
+      </div>
+
+      <!-- DESCRIPTION -->
+      <div id="section-description" class="section">
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <div class="panel-title">Description Template</div>
+              <div class="panel-sub">Choose how listing descriptions are generated</div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Default Template</label>
+            <select id="descTemplate" onchange="updatePreview()">
+              <option value="facebook">Facebook (Full — features, financing, dealer info)</option>
+              <option value="sales">Sales (Warm, benefit-focused)</option>
+              <option value="luxury">Luxury (Refined, premium tone)</option>
+              <option value="budget">Budget (Concise, value-focused)</option>
+              <option value="concise">Concise (Minimal, just facts)</option>
+              <option value="highConversion">High Conversion (Persuasive, action-oriented)</option>
+            </select>
+          </div>
+
+          <div class="panel-header" style="margin-top:20px">
+            <div>
+              <div class="panel-title">Live Preview</div>
+              <div class="panel-sub">Sample output for a 2020 Toyota Camry</div>
+            </div>
+          </div>
+
+          <div class="template-tabs">
+            <button class="tab-btn active" onclick="setPreviewTab('facebook')">Facebook</button>
+            <button class="tab-btn" onclick="setPreviewTab('sales')">Sales</button>
+            <button class="tab-btn" onclick="setPreviewTab('luxury')">Luxury</button>
+            <button class="tab-btn" onclick="setPreviewTab('budget')">Budget</button>
+            <button class="tab-btn" onclick="setPreviewTab('concise')">Concise</button>
+            <button class="tab-btn" onclick="setPreviewTab('highConversion')">High Conv.</button>
+          </div>
+
+          <div class="preview-box" id="previewBox"></div>
+        </div>
+      </div>
+
+      <!-- BEHAVIOR -->
+      <div id="section-behavior" class="section">
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <div class="panel-title">Automation Behavior</div>
+              <div class="panel-sub">Control how the extension interacts with Facebook</div>
+            </div>
+          </div>
+
+          <div class="checkbox-row">
+            <input type="checkbox" id="autoClickNext" checked>
+            <label for="autoClickNext" style="margin:0">Auto-click "Next" after filling form</label>
+          </div>
+          <div class="hint" style="margin-left:28px; margin-bottom:12px">Advances to the "List in groups" page automatically.</div>
+
+          <div class="checkbox-row">
+            <input type="checkbox" id="autoCheckGroups" checked>
+            <label for="autoCheckGroups" style="margin:0">Auto-check all group checkboxes</label>
+          </div>
+          <div class="hint" style="margin-left:28px; margin-bottom:12px">Checks all Facebook groups on the second page.</div>
+
+          <div class="checkbox-row">
+            <input type="checkbox" id="downloadImages" checked>
+            <label for="downloadImages" style="margin:0">Download images to local folder</label>
+          </div>
+          <div class="hint" style="margin-left:28px; margin-bottom:12px">Saves photos to Downloads/MarketFlow Listings/...</div>
+
+          <div class="checkbox-row">
+            <input type="checkbox" id="preventDuplicateRuns" checked>
+            <label for="preventDuplicateRuns" style="margin:0">Prevent duplicate autofill on same tab</label>
+          </div>
+          <div class="hint" style="margin-left:28px; margin-bottom:12px">Uses sessionStorage to avoid re-filling the same vehicle.</div>
+
+          <div class="checkbox-row">
+            <input type="checkbox" id="autoRetryOnFail" checked>
+            <label for="autoRetryOnFail" style="margin:0">Auto-retry failed fields</label>
+          </div>
+
+          <div class="form-group" style="margin-top:16px">
+            <label>Max Retry Attempts per Field</label>
+            <input type="number" id="maxRetries" value="2" min="0" max="5">
+          </div>
+
+          <div class="form-group">
+            <label>Upload Concurrency (images)</label>
+            <input type="number" id="uploadConcurrency" value="4" min="1" max="8">
+          </div>
+
+          <div class="form-group">
+            <label>Delay Between Steps (ms)</label>
+            <input type="number" id="stepDelay" value="600" min="100" max="5000">
+            <div class="hint">Higher values = more reliable but slower. 600ms is recommended.</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BUILD & EXPORT -->
+      <div id="section-export" class="section">
+        <div class="panel">
+          <div class="panel-header">
+            <div>
+              <div class="panel-title">Build & Export</div>
+              <div class="panel-sub">Generate your configured extension package</div>
+            </div>
+          </div>
+
+          <div class="stats-bar">
+            <div class="stat-card">
+              <div class="stat-value" id="statFiles">7</div>
+              <div class="stat-label">Files</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-value" id="statSize">~45KB</div>
+              <div class="stat-label">Size</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-value" id="statTier">Starter</div>
+              <div class="stat-label">Tier</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-value" id="statLicense">30d</div>
+              <div class="stat-label">License</div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Extension Display Name</label>
+            <input type="text" id="extName" value="MarketFlow | Demo Auto Sales" placeholder="MarketFlow | Client Name">
+          </div>
+
+          <div class="form-group">
+            <label>Extension Description</label>
+            <input type="text" id="extDesc" value="Auto-post vehicle listings to Facebook Marketplace" placeholder="Short description">
+          </div>
+
+          <div class="panel-header" style="margin-top:20px">
+            <div>
+              <div class="panel-title">Configuration JSON</div>
+              <div class="panel-sub">Review before building</div>
+            </div>
+          </div>
+
+          <div class="json-output" id="jsonPreview"></div>
+
+          <div class="actions">
+            <button class="btn btn-secondary" onclick="updateJsonPreview()">🔄 Refresh Preview</button>
+            <button class="btn btn-success" onclick="buildExtension()">📦 Build Extension Package</button>
+            <button class="btn btn-primary" onclick="downloadReadme()">📄 Download README</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast">
+  <div class="toast-title" id="toastTitle">Success</div>
+  <div class="toast-text" id="toastText">Extension built successfully.</div>
+</div>
+
+<script>
+// ==================== NAVIGATION ====================
+function switchSection(id) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-card').forEach(c => c.classList.remove('active'));
+  document.getElementById('section-' + id).classList.add('active');
+  document.querySelector('[data-section="' + id + '"]').classList.add('active');
+  if (id === 'export') updateJsonPreview();
+  if (id === 'description') updatePreview();
+}
+
+// ==================== TIER SELECTION ====================
+let currentTier = 'starter';
+
+function selectTier(tier) {
+  currentTier = tier;
+  document.querySelectorAll('.tier-card').forEach(c => c.classList.remove('selected'));
+  document.getElementById('tier-' + tier).classList.add('selected');
+  document.getElementById('tierBadge').textContent = tier.charAt(0).toUpperCase() + tier.slice(1);
+
+  // Update license key
+  const clientId = document.getElementById('clientId').value || 'demo';
+  const expiry = document.getElementById('licenseExpiry').value || '30';
+  const key = generateLicenseKey(clientId, tier, expiry);
+  document.getElementById('licenseKey').value = key;
+
+  // Update stats
+  document.getElementById('statTier').textContent = tier.charAt(0).toUpperCase() + tier.slice(1);
+  document.getElementById('statLicense').textContent = expiry + 'd';
+
+  // Update max listings
+  const limits = { starter: 50, professional: 999, enterprise: 9999 };
+  document.getElementById('maxDailyListings').value = limits[tier];
+}
+
+function generateLicenseKey(clientId, tier, days) {
+  const seed = clientId + tier + days + Date.now().toString().slice(-4);
+  const hash = btoa(seed).replace(/[^a-zA-Z0-9]/g, '').slice(0, 12).toUpperCase();
+  return `MF-${tier.toUpperCase().slice(0,3)}-${hash.slice(0,4)}-${hash.slice(4,8)}-${hash.slice(8,12)}`;
+}
+
+// ==================== SOURCE SWITCHING ====================
+function onSourceChange() {
+  const type = document.getElementById('sourceType').value;
+  ['ucauto', 'csv', 'api', 'kijiji', 'autotrader'].forEach(t => {
+    document.getElementById(t + '-config').style.display = type === t ? 'block' : 'none';
+  });
+}
+
+// ==================== FIELD MAPPING ====================
+const defaultMappings = [
+  ['Vehicle type', 'vehicleType'],
+  ['Year', 'year'],
+  ['Make', 'make'],
+  ['Model', 'model'],
+  ['Mileage', 'mileage'],
+  ['Price', 'price'],
+  ['Body style', 'bodyStyle'],
+  ['Exterior color', 'exteriorColor'],
+  ['Interior color', 'interiorColor'],
+  ['Fuel type', 'fuelType'],
+  ['Transmission', 'transmission'],
+  ['Description', 'description']
+];
+
+function initMappings() {
+  const grid = document.getElementById('mappingGrid');
+  while (grid.children.length > 3) grid.removeChild(grid.lastChild);
+  defaultMappings.forEach(([fb, src]) => addMappingRow(fb, src));
+}
+
+function addMappingRow(fbField = '', srcField = '') {
+  const grid = document.getElementById('mappingGrid');
+  const row = document.createElement('div');
+  row.className = 'mapping-row';
+  row.innerHTML = `
+    <input type="text" placeholder="Facebook field name" value="${fbField}">
+    <input type="text" placeholder="Your data field" value="${srcField}">
+    <button class="btn-icon" onclick="this.parentElement.remove()" title="Remove">×</button>
+  `;
+  grid.appendChild(row);
+}
+
+// ==================== DESCRIPTION PREVIEW ====================
+const sampleVehicle = {
+  year: 2020, make: 'Toyota', model: 'Camry', trim: 'SE',
+  mileage: 45000, price: 24500, bodyStyle: 'Sedan',
+  exteriorColor: 'Silver', interiorColor: 'Black',
+  fuelType: 'Gasoline', transmission: 'Automatic',
+  stockNo: 'A12345', vin: '4T1BF1FK9HU123456',
+  titleStatus: 'Clean', isCleanTitle: true,
+  vehicleCondition: 'Very good',
+  rawComment: 'Well maintained sedan with backup camera, heated seats, and Bluetooth. No accidents. BC local vehicle.'
+};
+
+const sampleDealer = {
+  name: 'Steven', phone: '6043772330',
+  address: '3891 No.3 Rd, Richmond, BC V6X 2B8（DL#40299）',
+  languages: 'English & Cantonese',
+  preApprovalLine: '📲 Contact us today to get pre-approved!'
+};
+
+function buildFacebookTemplate() {
+  const title = [sampleVehicle.year, sampleVehicle.make, sampleVehicle.model, sampleVehicle.trim].filter(Boolean).join(' ').toUpperCase();
+  return `📅 Book an appointment today for a test drive or vehicle viewing.
+🚗 High-turnover dealership - popular models sell quickly, so don't miss out!
+💬 Price negotiable in person 📞 ${sampleDealer.name} ${sampleDealer.phone} (${sampleDealer.languages})
+
+🔥 ${title} 🔥
+✅ Clean Title | No Accident | BC Local
+💰 True Price · No Hidden Fees
+
+🚗 Key Features
+✨ Backup Camera
+✨ Heated Seats
+✨ Bluetooth Technology
+✨ Smooth & Comfortable Ride
+✨ And Much More
+
+📌 Vehicle Highlights
+✔ Only 45,000 KM
+✔ Clean Inside & Out
+✔ Fuel Efficient for Daily Driving
+✔ Comfortable and Easy to Drive
+
+✅ Why Buy This Vehicle
+✔ Free CARFAX Report
+✔ Full Safety Inspection Paper Available
+✔ No Hidden Fees
+✔ Clean Title
+✔ Reliable & Comfortable Daily Driver
+✔ Competitive Financing Rates
+
+🔥 Financing Options Available
+✅ Good Credit / Challenged Credit
+✅ New Immigrants
+✅ First-Time Buyers
+✅ Bankruptcy / Repossession
+🚘 In-house leasing available
+
+${sampleDealer.preApprovalLine}
+${sampleDealer.address}`;
+}
+
+function buildSalesTemplate() {
+  return `2020 Toyota Camry SE that feels easy to own and easy to drive. Clean inside and out, fuel efficient for daily driving, and comfortable and easy to drive. A great fit for family use and easy to live with for commuting. Key details: 45,000 km, automatic, gas, Silver exterior. Clean title and no accidents reported.`;
+}
+
+function buildLuxuryTemplate() {
+  return `2020 Toyota Camry SE in a clean, well-kept condition. Clean inside and out, fuel efficient for daily driving, and comfortable and easy to drive. Key details: 45,000 km, automatic, gas. Clean title and no accidents reported.`;
+}
+
+function buildBudgetTemplate() {
+  return `2020 Toyota Camry SE priced to make a solid daily driver. Clean inside and out, fuel efficient for daily driving, and comfortable and easy to drive. Key details: 45,000 km, automatic. Clean title and no accidents reported.`;
+}
+
+function buildConciseTemplate() {
+  return `2020 Toyota Camry SE. 45,000 km • automatic. Clean inside and out and fuel efficient for daily driving. Clean title.`;
+}
+
+function buildHighConversionTemplate() {
+  return `2020 Toyota Camry SE with the right mix of condition, value, and everyday practicality. Clean inside and out, fuel efficient for daily driving, and comfortable and easy to drive. A great fit for family use and easy to live with for commuting. Key details: 45,000 km, automatic, gas, Silver exterior. Clean title and no accidents reported. Priced at $24,500.`;
+}
+
+const previews = {
+  facebook: buildFacebookTemplate(),
+  sales: buildSalesTemplate(),
+  luxury: buildLuxuryTemplate(),
+  budget: buildBudgetTemplate(),
+  concise: buildConciseTemplate(),
+  highConversion: buildHighConversionTemplate()
+};
+
+function updatePreview() {
+  const template = document.getElementById('descTemplate').value;
+  document.querySelectorAll('.tab-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.textContent.toLowerCase().includes(template.toLowerCase().replace('highconversion', 'high conv.')));
+  });
+  document.getElementById('previewBox').textContent = previews[template] || previews.facebook;
+}
+
+function setPreviewTab(tab) {
+  document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+  event.target.classList.add('active');
+  document.getElementById('previewBox').textContent = previews[tab] || previews.facebook;
+}
+
+// ==================== CONFIG BUILDER ====================
+function gatherConfig() {
+  const mappings = {};
+  document.querySelectorAll('.mapping-row').forEach(row => {
+    const inputs = row.querySelectorAll('input');
+    const fb = inputs[0].value.trim();
+    const src = inputs[1].value.trim();
+    if (fb && src) mappings[fb] = { source: src };
+  });
+
+  const sourceType = document.getElementById('sourceType').value;
+  let sourceConfig = {};
+  if (sourceType === 'ucauto') {
+    sourceConfig = {
+      prefixUrl: document.getElementById('ucautoPrefix').value,
+      dealerCity: document.getElementById('ucautoCity').value
+    };
+  } else if (sourceType === 'csv') {
+    try {
+      sourceConfig = {
+        defaultLocation: document.getElementById('csvLocation').value,
+        columnMap: JSON.parse(document.getElementById('csvColumnMap').value)
+      };
+    } catch (e) {
+      sourceConfig = { defaultLocation: document.getElementById('csvLocation').value, columnMap: {} };
+    }
+  } else if (sourceType === 'api') {
+    let headers = {};
+    try { headers = JSON.parse(document.getElementById('apiHeaders').value); } catch (e) {}
+    sourceConfig = {
+      endpoint: document.getElementById('apiEndpoint').value,
+      auth: document.getElementById('apiAuth').value,
+      headers
+    };
+  } else if (sourceType === 'kijiji') {
+    sourceConfig = { profileUrl: document.getElementById('kijijiUrl').value };
+  } else if (sourceType === 'autotrader') {
+    sourceConfig = { dealerId: document.getElementById('autotraderId').value };
+  }
+
+  return {
+    clientId: document.getElementById('clientId').value,
+    clientName: document.getElementById('clientName').value,
+    clientEmail: document.getElementById('clientEmail').value,
+    licenseKey: document.getElementById('licenseKey').value,
+    licenseTier: currentTier,
+    licenseExpiry: parseInt(document.getElementById('licenseExpiry').value) || 30,
+    maxDailyListings: parseInt(document.getElementById('maxDailyListings').value) || 50,
+    sourceType,
+    sourceConfig,
+    fieldMappings: mappings,
+    descriptionTemplate: document.getElementById('descTemplate').value,
+    descriptionConfig: {
+      dealerName: document.getElementById('dealerName').value,
+      dealerPhone: document.getElementById('dealerPhone').value,
+      dealerAddress: document.getElementById('dealerAddress').value,
+      dealerLanguages: document.getElementById('dealerLanguages').value,
+      preApprovalLine: document.getElementById('preApprovalLine').value
+    },
+    branding: {
+      primaryColor: document.getElementById('primaryColor').value,
+      panelTitle: document.getElementById('panelTitle').value,
+      logoUrl: document.getElementById('logoUrl').value
+    },
+    behavior: {
+      autoClickNext: document.getElementById('autoClickNext').checked,
+      autoCheckGroups: document.getElementById('autoCheckGroups').checked,
+      downloadImages: document.getElementById('downloadImages').checked,
+      preventDuplicateRuns: document.getElementById('preventDuplicateRuns').checked,
+      autoRetryOnFail: document.getElementById('autoRetryOnFail').checked,
+      maxRetries: parseInt(document.getElementById('maxRetries').value) || 2,
+      uploadConcurrency: parseInt(document.getElementById('uploadConcurrency').value) || 4,
+      stepDelay: parseInt(document.getElementById('stepDelay').value) || 600
+    },
+    dealerInfo: {
+      name: document.getElementById('dealerName').value,
+      phone: document.getElementById('dealerPhone').value,
+      address: document.getElementById('dealerAddress').value,
+      languages: document.getElementById('dealerLanguages').value,
+      preApprovalLine: document.getElementById('preApprovalLine').value
+    },
+    extension: {
+      name: document.getElementById('extName').value,
+      description: document.getElementById('extDesc').value
+    },
+    analytics: {
+      enabled: document.getElementById('enableAnalytics').checked,
+      endpoint: 'https://analytics.marketflow.tools/track'
+    },
+    remoteDisable: {
+      enabled: document.getElementById('enableRemoteDisable').checked,
+      checkUrl: 'https://license.marketflow.tools/check'
+    }
+  };
+}
+
+function updateJsonPreview() {
+  const config = gatherConfig();
+  document.getElementById('jsonPreview').textContent = JSON.stringify(config, null, 2);
+}
+
+// ==================== EXTENSION BUILDER ====================
+function generateManifest(config) {
+  const hostPerms = ["https://www.facebook.com/*"];
+
+  if (config.sourceType === 'ucauto') {
+    hostPerms.push("https://ucauto.ca/*");
+    if (config.sourceConfig.prefixUrl) hostPerms.push(config.sourceConfig.prefixUrl + "/*");
+  }
+  if (config.sourceType === 'api' && config.sourceConfig.endpoint) {
+    try { hostPerms.push(new URL(config.sourceConfig.endpoint).origin + "/*"); } catch (e) {}
+  }
+  if (config.sourceType === 'kijiji') hostPerms.push("https://www.kijiji.ca/*");
+  if (config.sourceType === 'autotrader') hostPerms.push("https://www.autotrader.ca/*");
+  if (config.analytics.enabled) hostPerms.push("https://analytics.marketflow.tools/*");
+  if (config.remoteDisable.enabled) hostPerms.push("https://license.marketflow.tools/*");
+
+  return {
+    manifest_version: 3,
+    name: config.extension.name || "MarketFlow Auto Poster",
+    description: config.extension.description || "Auto-post listings to Facebook Marketplace",
+    version: "2.0.0",
+    permissions: ["activeTab", "downloads", "scripting", "storage", "tabs"],
+    host_permissions: hostPerms,
+    background: { service_worker: "background.js" },
+    action: {
+      default_title: config.extension.name || "MarketFlow Auto Poster",
+      default_icon: { "16": "icons/icon16.png", "32": "icons/icon32.png", "48": "icons/icon48.png" }
+    },
+    icons: {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    },
+    content_scripts: [
+      {
+        matches: config.sourceType === 'ucauto' ? ["https://ucauto.ca/cars*"] : ["<all_urls>"],
+        js: ["content-source.js"],
+        run_at: "document_idle"
+      },
+      {
+        matches: ["https://www.facebook.com/*"],
+        js: ["content-facebook.js"],
+        run_at: "document_idle"
+      }
+    ]
+  };
+}
+
+function generateConfigJS(config) {
+  return `// Auto-generated MarketFlow Pro configuration
+// License: ${config.licenseKey}
+// Tier: ${config.licenseTier}
+// Generated: ${new Date().toISOString()}
+
+const MARKETFLOW_CONFIG = ${JSON.stringify(config, null, 2)};
+
+if (typeof window !== 'undefined') {
+  window.MARKETFLOW_CONFIG = MARKETFLOW_CONFIG;
+}`;
+}
+
+function generateLicenseJS(config) {
+  return `// License validation module
+const LICENSE_CONFIG = {
+  key: "${config.licenseKey}",
+  tier: "${config.licenseTier}",
+  expiryDays: ${config.licenseExpiry},
+  maxDailyListings: ${config.maxDailyListings},
+  remoteCheck: ${config.remoteDisable.enabled},
+  checkUrl: "${config.remoteDisable.checkUrl || ''}"
+};
+
+class LicenseManager {
+  constructor() {
+    this.storageKey = 'mf_license_' + LICENSE_CONFIG.key;
+    this.usageKey = 'mf_usage_' + new Date().toISOString().slice(0,10);
+  }
+
+  async validate() {
+    const stored = await chrome.storage.local.get([this.storageKey, this.usageKey]);
+    const record = stored[this.storageKey];
+
+    if (!record) {
+      await this.activate();
+      return { valid: true, daysLeft: LICENSE_CONFIG.expiryDays };
+    }
+
+    const activated = new Date(record.activatedAt);
+    const now = new Date();
+    const daysLeft = LICENSE_CONFIG.expiryDays - Math.floor((now - activated) / (1000 * 60 * 60 * 24));
+
+    if (daysLeft <= 0) return { valid: false, reason: 'EXPIRED', daysLeft: 0 };
+
+    const usage = stored[this.usageKey] || 0;
+    if (usage >= LICENSE_CONFIG.maxDailyListings) {
+      return { valid: false, reason: 'LIMIT_REACHED', daysLeft };
+    }
+
+    return { valid: true, daysLeft, usage };
+  }
+
+  async activate() {
+    await chrome.storage.local.set({
+      [this.storageKey]: { activatedAt: new Date().toISOString(), key: LICENSE_CONFIG.key }
+    });
+  }
+
+  async incrementUsage() {
+    const stored = await chrome.storage.local.get([this.usageKey]);
+    const current = stored[this.usageKey] || 0;
+    await chrome.storage.local.set({ [this.usageKey]: current + 1 });
+  }
+
+  async checkRemote() {
+    if (!LICENSE_CONFIG.remoteCheck || !LICENSE_CONFIG.checkUrl) return true;
+    try {
+      const resp = await fetch(LICENSE_CONFIG.checkUrl + '?key=' + LICENSE_CONFIG.key, { method: 'HEAD' });
+      return resp.status === 200;
+    } catch (e) { return true; }
+  }
+}
+
+window.LicenseManager = LicenseManager;`;
+}
+
+function generateBackgroundJS(config) {
+  return `// MarketFlow Pro Background Service Worker
+// Client: ${config.clientName}
+// License: ${config.licenseKey}
+
+const CONFIG = ${JSON.stringify(config)};
+const KEYS = {
+  queue: 'mf_queue',
+  current: 'mf_current',
+  pending: 'mf_pending',
+  tabs: 'mf_tab_payloads',
+  config: 'mf_config',
+  license: 'mf_license_' + CONFIG.licenseKey
+};
+
+chrome.runtime.onInstalled.addListener(() => {
+  chrome.storage.local.set({ [KEYS.config]: CONFIG });
+});
+
+const handlers = {
+  START_SINGLE: async (msg) => {
+    const tab = await chrome.tabs.create({
+      url: 'https://www.facebook.com/marketplace/create/vehicle',
+      active: true
+    });
+    await chrome.storage.local.set({
+      [KEYS.pending]: msg.payload,
+      [KEYS.current]: msg.payload,
+      [KEYS.queue]: []
+    });
+    return { tabId: tab.id, mode: 'single' };
+  },
+
+  QUEUE_ADD: async (msg) => {
+    const store = await chrome.storage.local.get([KEYS.queue]);
+    const queue = Array.isArray(store[KEYS.queue]) ? store[KEYS.queue] : [];
+    queue.push(msg.payload);
+    await chrome.storage.local.set({ [KEYS.queue]: queue });
+    return { added: 1, total: queue.length };
+  },
+
+  QUEUE_START: async (msg) => {
+    const store = await chrome.storage.local.get([KEYS.queue]);
+    const queue = Array.isArray(store[KEYS.queue]) ? store[KEYS.queue] : [];
+    if (!queue.length) return { started: false, reason: 'EMPTY' };
+
+    const tabIds = [];
+    for (let i = 0; i < queue.length; i++) {
+      const tab = await chrome.tabs.create({ url: 'about:blank', active: i === 0 });
+      tabIds.push(tab.id);
+    }
+
+    const assignments = {};
+    tabIds.forEach((id, i) => assignments[id] = queue[i]);
+    await chrome.storage.local.set({
+      [KEYS.tabs]: assignments,
+      [KEYS.queue]: [],
+      [KEYS.current]: null,
+      [KEYS.pending]: null
+    });
+
+    await Promise.all(tabIds.map((id, i) => 
+      chrome.tabs.update(id, {
+        url: 'https://www.facebook.com/marketplace/create/vehicle',
+        active: i === 0
+      }).catch(() => {})
+    ));
+
+    return { started: true, tabIds, openedCount: tabIds.length };
+  },
+
+  GET_ACTIVE: async (msg, sender) => {
+    const store = await chrome.storage.local.get([KEYS.tabs, KEYS.pending]);
+    const tabs = store[KEYS.tabs] || {};
+    return tabs[sender?.tab?.id] || store[KEYS.pending] || null;
+  },
+
+  CLEAR_PENDING: async () => {
+    await chrome.storage.local.remove([KEYS.pending]);
+  },
+
+  DOWNLOAD_IMAGES: async (msg) => {
+    const { imageUrls = [], vehicleLabel = 'vehicle' } = msg;
+    const timestamp = new Date().toISOString().replace(/[-:]/g,'').replace('T','_').slice(0,15);
+    const folder = vehicleLabel.replace(/[<>:"/\\|?*\x00-\x1F]/g,'_').replace(/\s+/g,'_').slice(0,100);
+
+    const tasks = (imageUrls || []).slice(0,20).map((url, i) => {
+      const ext = url.split('.').pop()?.toLowerCase() || 'jpg';
+      const filename = \`MarketFlow Listings/\${folder}_\${timestamp}/\${String(i+1).padStart(2,'0')}.\${ext}\`;
+      return chrome.downloads.download({ url, filename, saveAs: false, conflictAction: 'overwrite' }).catch(() => null);
+    });
+
+    const ids = (await Promise.all(tasks)).filter(id => typeof id === 'number');
+    return { folder, count: ids.length, ids };
+  },
+
+  TRACK_ANALYTICS: async (msg) => {
+    if (!CONFIG.analytics?.enabled) return { tracked: false };
+    try {
+      await fetch(CONFIG.analytics.endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          license: CONFIG.licenseKey,
+          tier: CONFIG.licenseTier,
+          event: msg.event,
+          timestamp: Date.now(),
+          clientId: CONFIG.clientId
+        })
+      });
+      return { tracked: true };
+    } catch (e) { return { tracked: false }; }
+  }
+};
+
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  const handler = handlers[message?.type];
+  if (!handler) return;
+  handler(message, sender)
+    .then(result => sendResponse({ ok: true, result }))
+    .catch(error => sendResponse({ ok: false, error: String(error) }));
+  return true;
+});
+
+chrome.action.onClicked.addListener(async (tab) => {
+  if (!tab?.id || !tab.url) return;
+  if (/facebook.com/.test(tab.url)) {
+    await chrome.tabs.sendMessage(tab.id, { type: 'FB_AUTOFILL' }).catch(() => {});
+    return;
+  }
+  await chrome.tabs.sendMessage(tab.id, { type: 'PICKER_TOGGLE' }).catch(() => {
+    chrome.tabs.create({ url: 'https://ucauto.ca/cars', active: true });
+  });
+});
+
+chrome.tabs.onRemoved.addListener((tabId) => {
+  chrome.storage.local.get([KEYS.tabs]).then(store => {
+    const tabs = store[KEYS.tabs] || {};
+    if (tabs[tabId]) {
+      delete tabs[tabId];
+      chrome.storage.local.set({ [KEYS.tabs]: tabs });
+    }
+  });
+});`;
+}
+
+function generateSourceContentJS(config) {
+  const isUCAuto = config.sourceType === 'ucauto';
+  const isCSV = config.sourceType === 'csv';
+
+  return `// MarketFlow Pro Source Content Script
+// Source: ${config.sourceType}
+// License: ${config.licenseKey}
+
+(() => {
+  const CONFIG = window.MARKETFLOW_CONFIG || {};
+  let pickerActive = false;
+  let candidates = new Set();
+
+  chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+    if (msg.type === 'PICKER_TOGGLE') {
+      togglePicker();
+      sendResponse({ active: pickerActive });
+      return true;
+    }
+  });
+
+  async function togglePicker() {
+    if (pickerActive) { deactivate(); return; }
+
+    ${isUCAuto ? `
+    const script = document.getElementById('__NEXT_DATA__');
+    if (!script?.textContent) { showToast('Cannot read UC Auto data'); return; }
+    const data = JSON.parse(script.textContent);
+    const vehicles = data?.props?.pageProps?.preFetchedData?.vehiclesData || [];
+    ` : isCSV ? `
+    showToast('CSV mode: Upload your CSV file in the extension popup');
+    return;
+    ` : `
+    showToast('API mode: Configure your endpoint in the extension settings');
+    return;
+    `}
+
+    activate(vehicles);
+  }
+
+  function activate(vehicles) {
+    pickerActive = true;
+    renderOverlay(vehicles.length);
+    refreshCandidates();
+    document.addEventListener('click', onCaptureClick, true);
+    document.addEventListener('keydown', onCaptureKey, true);
+    showToast('Picker enabled. Click vehicles to select.');
+  }
+
+  function deactivate() {
+    pickerActive = false;
+    candidates.forEach(c => c.classList.remove('mf-pickable'));
+    candidates.clear();
+    document.removeEventListener('click', onCaptureClick, true);
+    document.removeEventListener('keydown', onCaptureKey, true);
+    document.getElementById('mf-overlay')?.remove();
+  }
+
+  function refreshCandidates() {
+    candidates.forEach(c => c.classList.remove('mf-pickable'));
+    candidates.clear();
+    const imgs = Array.from(document.querySelectorAll('img[src*="/ucauto/thumb-"]')).filter(img => img.offsetParent !== null);
+    imgs.forEach(img => {
+      let node = img;
+      for (let d = 0; d < 8 && node; d++) {
+        node = node.parentElement;
+        if (!node) return;
+        const text = (node.innerText || '').replace(/\s+/g, ' ');
+        if (/\$\s?[\d,]+/.test(text) && /\b(19|20)\d{2}\b/.test(text) && /\bKM\b/i.test(text)) {
+          node.classList.add('mf-pickable');
+          candidates.add(node);
+          return;
+        }
+      }
+    });
+    updateCount(candidates.size);
+  }
+
+  async function onCaptureClick(e) {
+    if (!pickerActive) return;
+    const card = Array.from(candidates).find(c => c.contains(e.target));
+    if (!card) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const payload = await extractPayload(card);
+    if (!payload) { showToast('Could not extract vehicle data'); return; }
+    await chrome.runtime.sendMessage({ type: 'QUEUE_ADD', payload });
+    showToast(\`Selected: \${payload.year} \${payload.make} \${payload.model}\`);
+  }
+
+  function onCaptureKey(e) { if (e.key === 'Escape') deactivate(); }
+
+  async function extractPayload(card) {
+    ${isUCAuto ? `
+    const img = card.querySelector('img[src*="/ucauto/thumb-"]');
+    const src = img?.src || '';
+    const filename = src.split('/').pop();
+    const script = document.getElementById('__NEXT_DATA__');
+    const data = JSON.parse(script.textContent);
+    const vehicles = data?.props?.pageProps?.preFetchedData?.vehiclesData || [];
+    const dealer = data?.props?.pageProps?.preFetchedData?.dealerData || {};
+
+    let vehicle = vehicles.find(v => {
+      const cover = v?.cover_image || v?.thumbnail_cover_image || '';
+      return cover.split('/').pop() === filename;
+    });
+
+    if (!vehicle) {
+      const text = (card.innerText || '').replace(/\s+/g, ' ');
+      const year = (text.match(/\b(19|20)\d{2}\b/) || [])[0];
+      const price = (text.match(/\$\s?([\d,]+)/) || [])[1];
+      vehicle = vehicles.find(v => {
+        const vy = String(v?.Vehicle?.model_year || '');
+        const vp = String(v?.special_price || v?.sell_price || '');
+        return (!year || vy === year) && (!price || vp === price.replace(/,/g, ''));
+      });
+    }
+
+    if (!vehicle) return null;
+    const v = vehicle.Vehicle || {};
+    const prefix = dealer.prefixUrl || '${config.sourceConfig.prefixUrl || 'https://image123.azureedge.net'}';
+    const medias = Array.isArray(vehicle.MidVDSMedia) ? [...vehicle.MidVDSMedia] : [];
+    medias.sort((a,b) => (a?.order || 0) - (b?.order || 0));
+    const imageUrls = medias.map(m => {
+      const src = m?.media_src;
+      if (!src) return '';
+      return src.startsWith('http') ? src : \`\${prefix}\${src.startsWith('/') ? src : '/' + src}\`;
+    }).filter(Boolean);
+
+    if (!imageUrls.length && vehicle.cover_image) {
+      imageUrls.push(vehicle.cover_image.startsWith('http') ? vehicle.cover_image : prefix + vehicle.cover_image);
+    }
+
+    return {
+      source: 'ucauto.ca',
+      vehicleId: vehicle.id,
+      vehicleType: 'Car/Truck',
+      location: dealer.business_city?.city || dealer.mailing_city?.city || '${config.sourceConfig.dealerCity || 'Richmond'}',
+      year: parseInt(v.model_year) || 0,
+      make: v.make || '',
+      model: v.model || '',
+      trim: v.trim || '',
+      mileage: parseInt(vehicle.odometer) || 0,
+      price: parseInt(vehicle.special_price || vehicle.sell_price || vehicle.cash_price) || 0,
+      bodyStyle: v.BodyStyle?.name || v.body_style || '',
+      exteriorColor: v.exterior_color?.name || v.exterior_color || '',
+      interiorColor: v.interior_color?.name || v.interior_color || '',
+      fuelType: v.fuel_type || '',
+      transmission: v.Transmission?.name || v.transmission || '',
+      stockNo: vehicle.stock_NO || vehicle.stock_no_cast || '',
+      vin: v.vin_number || '',
+      titleStatus: vehicle.TitleStatus?.name || '',
+      isCleanTitle: true,
+      vehicleCondition: 'Good',
+      description: '',
+      imageUrls: Array.from(new Set(imageUrls)).slice(0, 20),
+      vehicleLabel: [v.model_year, v.make, v.model, vehicle.stock_NO].filter(Boolean).join('_') || 'vehicle'
+    };
+    ` : `
+    return null;
+    `}
+  }
+
+  function renderOverlay(count) {
+    if (document.getElementById('mf-overlay')) return;
+    const el = document.createElement('div');
+    el.id = 'mf-overlay';
+    el.innerHTML = \`
+      <div style="padding:16px; font-family:sans-serif; color:#fff;">
+        <div style="font-weight:700; font-size:16px; margin-bottom:8px;">${config.branding.panelTitle || 'MarketFlow'}</div>
+        <div style="font-size:13px; opacity:0.8; margin-bottom:12px;">Click vehicles to queue for Facebook posting</div>
+        <div style="display:flex; gap:8px; margin-bottom:12px;">
+          <div style="background:rgba(255,255,255,0.1); padding:8px 12px; border-radius:8px; font-size:12px;">
+            <div style="opacity:0.6; font-size:10px; text-transform:uppercase;">Found</div>
+            <div style="font-weight:700; font-size:18px;" id="mf-count">\${count}</div>
+          </div>
+          <div style="background:rgba(255,255,255,0.1); padding:8px 12px; border-radius:8px; font-size:12px;">
+            <div style="opacity:0.6; font-size:10px; text-transform:uppercase;">Selected</div>
+            <div style="font-weight:700; font-size:18px;" id="mf-selected">0</div>
+          </div>
+        </div>
+        <button id="mf-post" style="background:${config.branding.primaryColor}; color:#1f1300; border:none; padding:10px 16px; border-radius:8px; font-weight:700; cursor:pointer; width:100%; margin-bottom:8px;">Click to Post</button>
+        <button id="mf-close" style="background:rgba(255,255,255,0.1); color:#fff; border:none; padding:8px 16px; border-radius:8px; cursor:pointer; width:100%; font-size:12px;">Close Picker</button>
+      </div>
+    \`;
+    el.style.cssText = \`position:fixed; top:18px; right:18px; z-index:2147483647; width:280px; background:rgba(14,16,20,0.95); border:1px solid ${config.branding.primaryColor}44; border-radius:16px; backdrop-filter:blur(12px); box-shadow:0 24px 60px rgba(0,0,0,0.4);\`;
+
+    el.querySelector('#mf-close').onclick = deactivate;
+    el.querySelector('#mf-post').onclick = async () => {
+      const resp = await chrome.runtime.sendMessage({ type: 'QUEUE_START' });
+      if (resp.ok && resp.result.started) {
+        showToast(\`Opened \${resp.result.openedCount} Facebook tabs\`);
+        deactivate();
+      } else {
+        showToast('No vehicles selected. Click some cards first.');
+      }
+    };
+    document.documentElement.appendChild(el);
+  }
+
+  function updateCount(count) {
+    const el = document.getElementById('mf-count');
+    if (el) el.textContent = count;
+  }
+
+  function showToast(msg) {
+    const t = document.createElement('div');
+    t.textContent = msg;
+    t.style.cssText = \`position:fixed; bottom:18px; left:18px; z-index:2147483647; padding:12px 16px; background:rgba(14,16,20,0.95); border:1px solid ${config.branding.primaryColor}44; border-radius:12px; color:#fff; font-family:sans-serif; font-size:13px; box-shadow:0 16px 40px rgba(0,0,0,0.3);\`;
+    document.documentElement.appendChild(t);
+    setTimeout(() => t.remove(), 2600);
+  }
+
+  const style = document.createElement('style');
+  style.textContent = \`
+    .mf-pickable { cursor: crosshair !important; outline: 2px solid ${config.branding.primaryColor} !important; outline-offset: 2px !important; transition: transform 0.14s ease; }
+    .mf-pickable:hover { transform: translateY(-2px); outline-color: ${config.branding.primaryColor}dd !important; box-shadow: 0 12px 24px ${config.branding.primaryColor}22 !important; }
+  \`;
+  document.documentElement.appendChild(style);
+})();`;
+}
+
+function generateFacebookContentJS(config) {
+  return `// MarketFlow Pro Facebook Content Script
+// License: ${config.licenseKey}
+
+(() => {
+  const CONFIG = window.MARKETFLOW_CONFIG || {};
+  const BEHAVIOR = CONFIG.behavior || {};
+  let running = false;
+
+  // License check
+  async function checkLicense() {
+    if (typeof LicenseManager !== 'undefined') {
+      const lm = new LicenseManager();
+      const status = await lm.validate();
+      if (!status.valid) {
+        showLicenseError(status.reason, status.daysLeft);
+        return false;
+      }
+    }
+    return true;
+  }
+
+  chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
+    if (msg.type === 'FB_AUTOFILL') {
+      runAutofill().then(() => sendResponse({ ok: true }));
+      return true;
+    }
+  });
+
+  if (location.pathname.includes('/marketplace/create/vehicle')) {
+    initPanel();
+    setTimeout(() => runAutofill('auto'), BEHAVIOR.preventDuplicateRuns ? 800 : 600);
+  }
+
+  async function runAutofill(reason = 'forced') {
+    if (running) return;
+    if (!location.pathname.includes('/marketplace/create/vehicle')) return;
+
+    const licensed = await checkLicense();
+    if (!licensed) return;
+
+    running = true;
+    updatePanel('Reading vehicle data...', 'running');
+
+    try {
+      const resp = await chrome.runtime.sendMessage({ type: 'GET_ACTIVE' });
+      if (!resp?.ok || !resp.result) {
+        updatePanel('No pending vehicle. Select from source first.', 'warn');
+        running = false;
+        return;
+      }
+
+      const payload = resp.result;
+      const runKey = \`\${payload.jobId || payload.vehicleId || 'v'}_\${payload.createdAt || 't'}\`;
+
+      ${BEHAVIOR.preventDuplicateRuns ? `
+      if (reason !== 'forced' && sessionStorage.getItem('mf_last_run') === runKey) {
+        updatePanel('Already filled. Review and publish.', 'done');
+        running = false;
+        return;
+      }
+      ` : ''}
+
+      await fillForm(payload);
+
+      ${BEHAVIOR.autoClickNext ? `
+      updatePanel('Clicking Next...', 'running');
+      await wait(1000);
+      const nextBtn = findByText('Next', true);
+      if (nextBtn) {
+        click(nextBtn);
+        await wait(2000);
+
+        ${BEHAVIOR.autoCheckGroups ? `
+        updatePanel('Checking groups...', 'running');
+        await checkGroups();
+        ` : ''}
+
+        updatePanel('Ready to Publish!', 'done');
+      } else {
+        updatePanel('Next button not found. Fill manually.', 'warn');
+      }
+      ` : `
+      updatePanel('Form filled. Click Next manually.', 'done');
+      `}
+
+      ${BEHAVIOR.preventDuplicateRuns ? `sessionStorage.setItem('mf_last_run', runKey);` : ''}
+
+      // Track usage
+      if (typeof LicenseManager !== 'undefined') {
+        const lm = new LicenseManager();
+        await lm.incrementUsage();
+      }
+
+      // Analytics
+      if (CONFIG.analytics?.enabled) {
+        chrome.runtime.sendMessage({ type: 'TRACK_ANALYTICS', event: 'listing_created' }).catch(() => {});
+      }
+
+    } catch (err) {
+      updatePanel(\`Error: \${err.message}\`, 'warn');
+    }
+
+    running = false;
+  }
+
+  async function fillForm(payload) {
+    const steps = [
+      ['Photos', () => uploadPhotos(payload.imageUrls || [])],
+      ['Vehicle type', () => fillDropdown('Vehicle type', mapVehicleType(payload.vehicleType))],
+      ['Location', () => fillLocation(payload.location || 'Vancouver')],
+      ['Year', () => fillDropdown('Year', String(payload.year || ''))],
+      ['Make', () => fillDropdown('Make', payload.make || '')],
+      ['Model', () => fillText('Model', formatModel(payload))],
+      ['Mileage', () => fillText('Mileage', String(payload.mileage || ''))],
+      ['Price', () => fillText('Price', String(payload.price || ''))],
+      ['Body style', () => fillDropdown('Body style', mapBodyStyle(payload.bodyStyle))],
+      ['Exterior color', () => fillDropdown('Exterior color', mapColor(payload.exteriorColor))],
+      ['Interior color', () => fillDropdown('Interior color', mapColor(payload.interiorColor), true)],
+      ['Clean title', () => setCheckbox('clean title', payload.isCleanTitle)],
+      ['Condition', () => fillDropdown('Vehicle condition', payload.vehicleCondition || 'Good', true)],
+      ['Fuel type', () => fillDropdown('Fuel type', mapFuelType(payload.fuelType), true)],
+      ['Transmission', () => fillDropdown('Transmission', mapTransmission(payload.transmission), true)],
+      ['Description', () => fillDescription(payload.description || '')]
+    ];
+
+    for (const [name, fn] of steps) {
+      updatePanel(\`Filling: \${name}...\`, 'running');
+      let ok = false;
+      for (let i = 0; i < ${config.behavior.maxRetries || 2}; i++) {
+        try { ok = await fn(); if (ok) break; } catch (e) {}
+        await wait(90);
+      }
+    }
+  }
+
+  // Field helpers
+  async function uploadPhotos(urls) {
+    if (!urls.length) return false;
+    let input = document.querySelector('input[type="file"]');
+    if (!input || !input.accept?.includes('image')) {
+      const btn = findByText('Add photos', true);
+      if (btn) { click(btn); await wait(200); }
+      input = document.querySelector('input[type="file"]');
+    }
+    if (!input) return false;
+
+    const files = await Promise.all(urls.slice(0,20).map(async (url, i) => {
+      try {
+        const resp = await fetch(url, { mode: 'cors', cache: 'force-cache' });
+        const blob = await resp.blob();
+        const ext = url.split('.').pop()?.toLowerCase() || 'jpg';
+        return new File([blob], \`\${String(i+1).padStart(2,'0')}.\${ext}\`, { type: blob.type || 'image/jpeg' });
+      } catch (e) { return null; }
+    }));
+
+    const valid = files.filter(Boolean);
+    if (!valid.length) return false;
+
+    const dt = new DataTransfer();
+    valid.forEach(f => dt.items.add(f));
+    input.files = dt.files;
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    return true;
+  }
+
+  async function fillText(label, value, optional = false) {
+    if (!value) return optional;
+    const el = findField(label, 'input');
+    if (!el) return optional;
+    scroll(el); click(el);
+    setValue(el, value);
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    await wait(60);
+    return true;
+  }
+
+  async function fillDescription(text) {
+    if (!text) return false;
+    const el = findField('Description', 'textarea');
+    if (!el) return false;
+    scroll(el); click(el);
+    setValue(el, text);
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    return true;
+  }
+
+  async function fillDropdown(label, value, optional = false) {
+    if (!value) return optional;
+    const trigger = findDropdownTrigger(label);
+    if (!trigger) return optional;
+    scroll(trigger); click(trigger);
+    await wait(120);
+    const option = findOption(value);
+    if (option) { click(option); return true; }
+    const active = document.activeElement;
+    if (active?.tagName === 'INPUT') {
+      setValue(active, value);
+      active.dispatchEvent(new Event('input', { bubbles: true }));
+      pressEnter(active);
+      await wait(80);
+      return true;
+    }
+    return optional;
+  }
+
+  async function fillLocation(city) {
+    const el = findField('Location', 'input');
+    if (!el) return true;
+    scroll(el); click(el);
+    setValue(el, city);
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    await wait(1200);
+    const opts = Array.from(document.querySelectorAll('[role="option"], li'));
+    const match = opts.find(o => /Vancouver,?\s*British Columbia/i.test(o.textContent));
+    if (match) { click(match); await wait(200); return true; }
+    pressEnter(el);
+    await wait(200);
+    return true;
+  }
+
+  async function setCheckbox(labelText, shouldCheck) {
+    if (!shouldCheck) return true;
+    const nodes = Array.from(document.querySelectorAll('div,span,label,p')).filter(el => {
+      return /clean\s*title/i.test((el.textContent || '').replace(/\s+/g, ' '));
+    });
+    for (const node of nodes) {
+      let current = node;
+      for (let d = 0; d < 6 && current; d++) {
+        const cb = current.querySelector('input[type="checkbox"], [role="checkbox"]');
+        if (cb && isVisible(cb)) {
+          if (!cb.checked && cb.getAttribute('aria-checked') !== 'true') click(cb);
+          return true;
+        }
+        current = current.parentElement;
+      }
+    }
+    return true;
+  }
+
+  async function checkGroups() {
+    const deadline = Date.now() + 5000;
+    while (Date.now() < deadline) {
+      const cbs = Array.from(document.querySelectorAll('input[type="checkbox"], [role="checkbox"]'))
+        .filter(cb => isVisible(cb) && !cb.checked && cb.getAttribute('aria-checked') !== 'true');
+      const groupCbs = cbs.filter(cb => {
+        const container = cb.closest('div,li,section');
+        return !/Marketplace items are public/i.test(container?.textContent || '');
+      });
+      if (groupCbs.length) {
+        for (const cb of groupCbs) { scroll(cb); click(cb); await wait(200); }
+        return groupCbs.length;
+      }
+      await wait(300);
+    }
+    return 0;
+  }
+
+  // DOM utilities
+  function findField(label, type = 'input') {
+    const variants = [label, label.toLowerCase(), label.toUpperCase()];
+    for (const v of variants) {
+      const sel = type === 'textarea' 
+        ? \`textarea[aria-label="\${v}"], textarea[placeholder="\${v}"]\`
+        : \`\${type}[aria-label="\${v}"], \${type}[placeholder="\${v}"]\`;
+      const el = document.querySelector(sel);
+      if (isVisible(el)) return el;
+    }
+    return null;
+  }
+
+  function findDropdownTrigger(label) {
+    const variants = [label, label.toLowerCase(), label.toUpperCase()];
+    for (const v of variants) {
+      const el = document.querySelector(\`[role="combobox"][aria-label="\${v}"], [aria-label="\${v}"][aria-haspopup="listbox"]\`);
+      if (isVisible(el)) return el;
+    }
+    return null;
+  }
+
+  function findOption(text) {
+    const root = document.querySelector('[role="listbox"]') || document;
+    const opts = Array.from(root.querySelectorAll('[role="option"], li, div, span'));
+    const target = text.toLowerCase().trim();
+    return opts.find(el => isVisible(el) && (el.textContent || '').toLowerCase().trim() === target) ||
+           opts.find(el => isVisible(el) && (el.textContent || '').toLowerCase().includes(target));
+  }
+
+  function findByText(text, clickable = false) {
+    const target = text.toLowerCase().trim();
+    const els = Array.from(document.querySelectorAll('button,div,span,a,p'));
+    return els.find(el => {
+      if (!isVisible(el)) return false;
+      if ((el.textContent || '').replace(/\s+/g, ' ').toLowerCase().trim() !== target) return false;
+      return !clickable || isClickable(el);
+    });
+  }
+
+  function isVisible(el) {
+    if (!el) return false;
+    const style = window.getComputedStyle(el);
+    if (style.display === 'none' || style.visibility === 'hidden' || style.opacity === '0') return false;
+    const rect = el.getBoundingClientRect();
+    return rect.width > 2 && rect.height > 2;
+  }
+
+  function isClickable(el) {
+    if (!el) return false;
+    const role = (el.getAttribute('role') || '').toLowerCase();
+    if (['button','link','option','menuitem','checkbox','combobox'].includes(role)) return true;
+    if (['BUTTON','A','INPUT'].includes(el.tagName)) return true;
+    return typeof el.onclick === 'function' || el.hasAttribute('tabindex');
+  }
+
+  function click(el) {
+    if (!el) return;
+    ['mousemove','mousedown','mouseup'].forEach(t => {
+      el.dispatchEvent(new MouseEvent(t, { bubbles: true }));
+    });
+    el.click();
+  }
+
+  function scroll(el) {
+    try { el.scrollIntoView({ block: 'center', behavior: 'instant' }); } catch (e) {}
+  }
+
+  function setValue(input, value) {
+    const d = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(input), 'value');
+    if (d && d.set) d.set.call(input, value); else input.value = value;
+  }
+
+  function pressEnter(target) {
+    ['keydown','keypress','keyup'].forEach(t => {
+      target.dispatchEvent(new KeyboardEvent(t, { key: 'Enter', code: 'Enter', which: 13, bubbles: true }));
+    });
+  }
+
+  function wait(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+  // Mappers
+  function formatModel(p) {
+    const stock = (p.stockNo || '').replace(/^[A-Z]+\d+-?/i, '').replace(/[^0-9]/g, '');
+    return stock ? \`\${p.model || ''} Stock# \${stock}\` : (p.model || '');
+  }
+
+  function mapVehicleType(v) {
+    return /motorcycle/i.test(v || '') ? 'Motorcycle' : 'Car/Truck';
+  }
+
+  function mapBodyStyle(v) {
+    const val = (v || '').toLowerCase();
+    if (val.includes('suv') || val.includes('sport utility')) return 'SUV';
+    if (val.includes('hatch')) return 'Hatchback';
+    if (val.includes('wagon')) return 'Wagon';
+    if (val.includes('van') || val.includes('minivan')) return 'Van/Minivan';
+    if (val.includes('pickup') || val.includes('truck')) return 'Truck';
+    if (val.includes('convert')) return 'Convertible';
+    if (val.includes('coupe')) return 'Coupe';
+    if (val.includes('sedan')) return 'Sedan';
+    return v || '';
+  }
+
+  function mapColor(v) {
+    const val = (v || '').toLowerCase();
+    const map = { grey:'Gray', silver:'Silver', white:'White', black:'Black', red:'Red', blue:'Blue', green:'Green', brown:'Brown', beige:'Beige', orange:'Orange', yellow:'Yellow', gold:'Gold' };
+    const hit = Object.keys(map).find(k => val.includes(k));
+    return hit ? map[hit] : (v || '');
+  }
+
+  function mapFuelType(v) {
+    const val = (v || '').toLowerCase();
+    if (val.includes('gas')) return 'Gasoline';
+    if (val.includes('diesel')) return 'Diesel';
+    if (val.includes('hybrid')) return 'Hybrid';
+    if (val.includes('electric')) return 'Electric';
+    return v || '';
+  }
+
+  function mapTransmission(v) {
+    const val = (v || '').toLowerCase();
+    if (val.includes('auto')) return 'Automatic transmission';
+    if (val.includes('manual')) return 'Manual transmission';
+    return v || '';
+  }
+
+  // Panel
+  function initPanel() {
+    if (document.getElementById('mf-fb-panel')) return;
+    const panel = document.createElement('div');
+    panel.id = 'mf-fb-panel';
+    panel.innerHTML = \`
+      <div style="padding:12px 14px; font-family:sans-serif; color:#fff;">
+        <div style="font-weight:700; font-size:14px; margin-bottom:6px;">${config.branding.panelTitle || 'MarketFlow'}</div>
+        <div id="mf-fb-text" style="font-size:13px; line-height:1.4; opacity:0.9;">Ready to autofill...</div>
+        <div style="display:flex; gap:6px; margin-top:10px;">
+          <button id="mf-fb-fill" style="flex:1; background:${config.branding.primaryColor}; color:#1f1300; border:none; padding:6px 10px; border-radius:6px; font-weight:700; font-size:12px; cursor:pointer;">Autofill Now</button>
+          <button id="mf-fb-refresh" style="background:rgba(255,255,255,0.1); color:#fff; border:none; padding:6px 10px; border-radius:6px; font-size:12px; cursor:pointer;">Refresh</button>
+        </div>
+      </div>
+    \`;
+    panel.style.cssText = \`position:fixed; right:12px; bottom:12px; z-index:2147483647; width:260px; background:rgba(14,16,20,0.95); border:1px solid ${config.branding.primaryColor}44; border-radius:14px; backdrop-filter:blur(12px); box-shadow:0 16px 40px rgba(0,0,0,0.35);\`;
+
+    panel.querySelector('#mf-fb-fill').onclick = () => runAutofill('forced');
+    panel.querySelector('#mf-fb-refresh').onclick = () => {
+      chrome.runtime.sendMessage({ type: 'GET_ACTIVE' }).then(resp => {
+        if (resp?.ok && resp.result) {
+          updatePanel(\`Vehicle: \${resp.result.year} \${resp.result.make} \${resp.result.model}\`, 'done');
+        } else {
+          updatePanel('No pending vehicle.', 'warn');
+        }
+      });
+    };
+    document.documentElement.appendChild(panel);
+  }
+
+  function updatePanel(text, state = 'running') {
+    const panel = document.getElementById('mf-fb-panel');
+    if (!panel) return;
+    const textEl = panel.querySelector('#mf-fb-text');
+    if (textEl) textEl.textContent = text;
+    panel.style.borderColor = state === 'done' ? 'rgba(74,222,128,0.5)' : state === 'warn' ? 'rgba(248,113,113,0.5)' : '${config.branding.primaryColor}44';
+  }
+
+  function showLicenseError(reason, daysLeft) {
+    const panel = document.getElementById('mf-fb-panel');
+    if (panel) {
+      const textEl = panel.querySelector('#mf-fb-text');
+      if (textEl) textEl.textContent = \`License \${reason}. Contact your dealer.\`;
+      panel.style.borderColor = 'rgba(248,113,113,0.8)';
+    }
+  }
+})();`;
+}
+
+function generateReadme(config) {
+  return `# ${config.extension.name}
+
+## Installation
+1. Open Chrome and navigate to \`chrome://extensions\`
+2. Enable **Developer mode** (toggle in top right)
+3. Click **Load unpacked**
+4. Select this folder
+
+## Usage
+1. Log in to Facebook in Chrome
+2. Open your inventory source page
+3. Click the extension icon to activate picker mode
+4. Click vehicle cards to queue them
+5. Click **Click to Post** to open Facebook tabs
+6. Review each listing and click **Publish**
+
+## Client Info
+- **Name:** ${config.clientName}
+- **License:** ${config.licenseKey}
+- **Tier:** ${config.licenseTier}
+- **Source:** ${config.sourceType}
+- **Template:** ${config.descriptionTemplate}
+
+## Support
+Built with MarketFlow Pro
+License expires in ${config.licenseExpiry} days.
+`;
+}
+
+// ==================== BUILD & DOWNLOAD ====================
+async function buildExtension() {
+  const config = gatherConfig();
+  const zip = new JSZip();
+
+  // Core files
+  zip.file('manifest.json', JSON.stringify(generateManifest(config), null, 2));
+  zip.file('config.js', generateConfigJS(config));
+  zip.file('license.js', generateLicenseJS(config));
+  zip.file('background.js', generateBackgroundJS(config));
+  zip.file('content-source.js', generateSourceContentJS(config));
+  zip.file('content-facebook.js', generateFacebookContentJS(config));
+  zip.file('README.md', generateReadme(config));
+
+  // Placeholder icons folder
+  const icons = zip.folder('icons');
+  icons.file('README.txt', 'Add your 16x16, 32x32, 48x48, and 128x128 PNG icons here.\nName them: icon16.png, icon32.png, icon48.png, icon128.png\n\nYou can generate these at: https://favicon.io/');
+
+  const blob = await zip.generateAsync({ type: 'blob' });
+  saveAs(blob, \`\${config.clientId}_marketflow_pro.zip\`);
+
+  showToast('Extension Built!', \`Downloaded: \${config.clientId}_marketflow_pro.zip\nContains: manifest.json, background.js, 2 content scripts, license module, config, and README.\n\nNext steps: Add your icon PNGs, then load unpacked in chrome://extensions\`);
+}
+
+function downloadReadme() {
+  const config = gatherConfig();
+  const readme = generateReadme(config);
+  const blob = new Blob([readme], { type: 'text/markdown' });
+  saveAs(blob, \`\${config.clientId}_README.md\`);
+  showToast('README Downloaded', 'Client installation guide saved.');
+}
+
+function showToast(title, text) {
+  const toast = document.getElementById('toast');
+  document.getElementById('toastTitle').textContent = title;
+  document.getElementById('toastText').textContent = text;
+  toast.classList.add('show');
+  setTimeout(() => toast.classList.remove('show'), 5000);
+}
+
+// ==================== INIT ====================
+initMappings();
+updatePreview();
+selectTier('starter');
+</script>
+
+</body>
+</html>
